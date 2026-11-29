@@ -1,39 +1,44 @@
 # CHRONO PLAY
 
-A native Android music player by Chronodisrup. Built with Kotlin, Jetpack Compose, AndroidX Media3 and an embedded Android yt-dlp engine. No server URL, token, account or manual backend setup is required.
+A native Android music discovery and playback app by Chronodisrup. Black and electric-orange design, powered by AndroidX Media3.
 
-## Current implementation
+## Music sources
 
-- Native dark interface with electric-orange branding.
-- Search through Muriel's YouTube, YouTube Music and SoundCloud providers.
-- Trending feed from Muriel.
-- Muriel-backed stream resolution and Android background playback service.
-- Media notification / lock-screen session foundation through Media3.
-- Server-cache library view.
-- Direct on-device audio extraction and MP3 downloads to the public Music/CHRONO PLAY folder using Android MediaStore.
-- Lyrics lookup through Muriel.
-- Configurable server URL and access token saved with Android DataStore.
-- Handles Muriel's loopback media URLs by routing them back through the configured server host.
+- **Audius (primary):** live trending, latest releases, search and provider stream endpoint.
+- **Internet Archive (secondary):** search across audio items, filtered to recognised Creative Commons / public-domain licence URLs. Search results are only shown when a compatible audio file is present.
+- **On-device library:** scans the user's existing Android audio collection after the user grants audio-library permission.
 
-## Requirements
+The app does not scrape Spotify or claim Spotify catalogue access. YouTube and SoundCloud are not presented as official streaming providers in this build.
 
-- Android Studio with Android SDK 35
-- JDK 17
-- Gradle 8.11.1
+## Playback and downloads
 
-Open the repository in Android Studio and sync Gradle. The repository currently does not include the Gradle wrapper, so build with Android Studio or an installed Gradle 8.11.1:
+- Resolve a provider stream before handing it to Media3.
+- Check the resolved response status and audio content type; reject HTML/error pages instead of sending them to the player.
+- Background playback through a MediaSessionService with lock-screen / notification controls.
+- Audius downloads are exposed only when the provider marks the track downloadable.
+- Internet Archive downloads are limited to the recognised Creative Commons / public-domain results returned by the catalogue adapter.
+- Downloaded files are published into `Music/CHRONO PLAY` through Android MediaStore.
+- Existing device audio is listed in Your Library; Android audio permission is requested at runtime.
+
+## Build
+
+Requirements: Android Studio, Android SDK 35, JDK 17 and Gradle 8.11.1.
 
 ```bash
-gradle assembleDebug
+gradle --no-daemon assembleDebug
 ```
 
-## Standalone operation\n\nCHRONO PLAY runs its extractor locally on the Android device. The downloader runtime is bundled in the APK and initializes automatically when the user first searches, plays or downloads. Downloads are written to the shared Music/CHRONO PLAY folder and indexed through Android MediaStore. The app does not need a running Muriel server.\n\nThe Muriel Server repository remains the reference backend for future optional server-powered features (artist metadata, richer recommendations, synchronized cache and lyrics), but none of those features are required for basic search, playback or downloading.\n\n## Design
+The GitHub Actions workflow builds a debug APK on pushes to `main` and uploads it as the `chrono-play-debug` artifact.
+
+## Provider references
+
+- [Audius API documentation](https://docs.audius.co/api/)
+- [Internet Archive Metadata API](https://doc-tools.readthedocs.io/en/ia-test-gsod/md-read.html)
+- [Internet Archive metadata and licence fields](https://internetarchive.readthedocs.io/en/stable/metadata.html)
+
+## Branding
 
 - Background: `#090909`
 - Surface: `#141414`
 - Accent: `#FF5A36`
-- Typography: white with muted grey secondary text
-
-## Build verification
-
-The Android CI workflow builds the debug APK and publishes it as a downloadable artifact. The embedded downloader increases APK size and currently targets ARMv7 and ARM64 Android devices.
+- Application ID: `com.chronodisrup.chronoplay`
