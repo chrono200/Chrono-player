@@ -93,8 +93,8 @@ class LocalMediaEngine(private val context: Context) {\n    private val catalog 
     suspend fun downloadedTracks(): List<TrackDto> = withContext(Dispatchers.IO) {
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.DURATION)
-        val selection = if (Build.VERSION.SDK_INT >= 29) "${MediaStore.Audio.Media.RELATIVE_PATH} LIKE ?" else null
-        val args = if (selection != null) arrayOf("Music/CHRONO PLAY/%") else null
+        val selection: String? = null
+        val args: Array<String>? = null
         val out = mutableListOf<TrackDto>()
         context.contentResolver.query(collection, projection, selection, args, "${MediaStore.Audio.Media.DATE_ADDED} DESC")?.use { c ->
             val idCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
