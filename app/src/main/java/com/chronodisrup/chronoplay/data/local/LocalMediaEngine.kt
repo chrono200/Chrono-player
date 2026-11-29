@@ -15,10 +15,13 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 
-class LocalMediaEngine(private val context: Context) {\n    private val catalog = MusicCatalog()
+class LocalMediaEngine(private val context: Context) {
+    private val catalog = MusicCatalog()
     private val workDir = File(context.getExternalFilesDir(Environment.DIRECTORY_MUSIC) ?: context.filesDir, "chrono-work")
 
     suspend fun search(query: String, platform: String): List<TrackDto> = withContext(Dispatchers.IO) {
+        if (platform == "audius") return@withContext catalog.searchAudius(query)
+        if (platform == "archive") return@withContext catalog.searchArchive(query)
         ensureInitialized()
         require(query.isNotBlank()) { "Enter a song or artist to search." }
         check(workDir.mkdirs() || workDir.isDirectory) { "Storage is unavailable." }
@@ -66,7 +69,12 @@ class LocalMediaEngine(private val context: Context) {\n    private val catalog 
         }.take(20)
     }
 
+    suspend fun trending(): List<TrackDto> = withContext(Dispatchers.IO) { catalog.trending() }
+
+    suspend fun latest(): List<TrackDto> = withContext(Dispatchers.IO) { catalog.latest() }
+
     suspend fun resolve(track: TrackDto): String = withContext(Dispatchers.IO) {
+        if (track.platform == "audius" || track.platform == "archive") return@withContext catalog.resolve(track)
         ensureInitialized()
         val source = track.url ?: error("This result has no source URL.")
         YoutubeDL.getInstance().getInfo(source).url?.takeIf { it.isNotBlank() }
@@ -74,6 +82,14 @@ class LocalMediaEngine(private val context: Context) {\n    private val catalog 
     }
 
     suspend fun download(track: TrackDto): Uri = withContext(Dispatchers.IO) {
+        if (track.platform == "audius" || track.platform == "archive") {
+            require(track.downloadable) { "This provider does not permit downloading this track." }
+            check(workDir.mkdirs() || workDir.isDirectory) { "Cannot create the download workspace." }
+            val safeId = (track.id ?: track.title).replace(Regex("[^A-Za-z0-9_-]"), "_").take(60)
+            val file = File(workDir, "$safeId.mp3")
+            catalog.download(track, file)
+            return@withContext publishToMusic(file, track)
+        }
         ensureInitialized()
         check(workDir.mkdirs() || workDir.isDirectory) { "Cannot create the download workspace." }
         val safeId = (track.id ?: track.title).replace(Regex("[^A-Za-z0-9_-]"), "_").take(60)
