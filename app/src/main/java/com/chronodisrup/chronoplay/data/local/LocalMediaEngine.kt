@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 
-class LocalMediaEngine(private val context: Context) {
+class LocalMediaEngine(private val context: Context) {\n    private val catalog = MusicCatalog()
     private val workDir = File(context.getExternalFilesDir(Environment.DIRECTORY_MUSIC) ?: context.filesDir, "chrono-work")
 
     suspend fun search(query: String, platform: String): List<TrackDto> = withContext(Dispatchers.IO) {
