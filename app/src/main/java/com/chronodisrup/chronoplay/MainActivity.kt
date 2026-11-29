@@ -65,6 +65,7 @@ private fun ChronoRoot(context: Context) {
     var query by remember { mutableStateOf("") }
     var tracks by remember { mutableStateOf<List<TrackDto>>(emptyList()) }
     var trending by remember { mutableStateOf<List<TrackDto>>(emptyList()) }
+    var latestTracks by remember { mutableStateOf<List<TrackDto>>(emptyList()) }
     var discover by remember { mutableStateOf<List<TrackDto>>(emptyList()) }
     var library by remember { mutableStateOf<List<TrackDto>>(emptyList()) }
     var currentTrack by remember { mutableStateOf<TrackDto?>(null) }
@@ -87,6 +88,8 @@ private fun ChronoRoot(context: Context) {
         loading = true
         runCatching { trending = localEngine.trending() }
             .onFailure { error = it.message ?: "Could not load trending music." }
+        runCatching { latestTracks = localEngine.latest() }
+            .onFailure { if (error == null) error = it.message ?: "Could not load latest releases." }
         loading = false
     }
 
@@ -172,7 +175,7 @@ private fun ChronoRoot(context: Context) {
                 Text("NO SERVER NEEDED", color = Color.Gray, fontSize = 9.sp, letterSpacing = 1.sp)
             }
             when (selected) {
-                Destination.HOME -> HomeContent(trending, loading, ::play, ::download, onExplore = { selected = Destination.SEARCH })
+                Destination.HOME -> HomeContent(trending, latestTracks, loading, ::play, ::download, onExplore = { selected = Destination.SEARCH })
                 Destination.SEARCH -> SearchContent(query, { query = it }, platform, { platform = it }, tracks, loading,
                     onSearch = {
                         scope.launch {
@@ -200,7 +203,7 @@ private fun ChronoRoot(context: Context) {
 }
 
 @Composable
-private fun HomeContent(tracks: List<TrackDto>, loading: Boolean, onPlay: (TrackDto) -> Unit, onDownload: (TrackDto) -> Unit, onExplore: () -> Unit) {
+private fun HomeContent(tracks: List<TrackDto>, latest: List<TrackDto>, loading: Boolean, onPlay: (TrackDto) -> Unit, onDownload: (TrackDto) -> Unit, onExplore: () -> Unit) {
     LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item {
             Surface(color = Color(0xFF1C1715), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
@@ -214,8 +217,11 @@ private fun HomeContent(tracks: List<TrackDto>, loading: Boolean, onPlay: (Track
         }
         item { SectionTitle("Trending right now", "Popular tracks from Audius") }
         if (loading && tracks.isEmpty()) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = ChronoOrange) }
-        if (tracks.isEmpty() && !loading) item { EmptyState("Open Search to find music. Downloads are saved to Music/CHRONO PLAY.") }
+        if (tracks.isEmpty() && !loading) item { EmptyState("Trending tracks are temporarily unavailable. Try Search.") }
         items(tracks) { TrackRow(it, onPlay, onDownload) }
+        item { SectionTitle("Fresh releases", "Recently added music") }
+        if (latest.isEmpty() && !loading) item { Text("No new releases available right now.", color = Color.Gray, fontSize = 12.sp) }
+        items(latest) { TrackRow(it, onPlay, onDownload) }
     }
 }
 
