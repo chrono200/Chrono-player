@@ -60,7 +60,7 @@ class MusicCatalog {
                     .sortedBy { file -> if (file.optString("name").endsWith(".mp3", true)) 0 else 1 }.firstOrNull { file ->
                         val name = file.optString("name").lowercase()
                         val format = file.optString("format").lowercase()
-                        (name.endsWith(".mp3") || name.endsWith(".ogg") || name.endsWith(".flac") || name.endsWith(".m4a") || name.endsWith(".wav")) &&
+                        name.endsWith(".mp3") &&
                             !name.contains("_spectrogram") && !name.contains("sample") &&
                             !format.contains("thumbnail")
                     } ?: continue
