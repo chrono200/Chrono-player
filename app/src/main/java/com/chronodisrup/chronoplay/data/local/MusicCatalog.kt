@@ -94,7 +94,7 @@ class MusicCatalog {
             if (!(type.startsWith("audio/") || type.contains("application/octet-stream"))) {
                 error("The provider did not return an audio stream (received ${type.ifBlank { "unknown content type" }}).")
             }
-            return response.request.url.toString()
+            return url
         }
     }
 
