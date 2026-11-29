@@ -57,7 +57,7 @@ class MusicCatalog {
                 val metadata = runCatching { getJson("https://archive.org/metadata/${Uri.encode(identifier)}") }.getOrNull() ?: continue
                 val files = metadata.optJSONArray("files") ?: continue
                 val audio = (0 until files.length()).mapNotNull { files.optJSONObject(it) }
-                    .firstOrNull { file ->
+                    .sortedBy { file -> if (file.optString("name").endsWith(".mp3", true)) 0 else 1 }.firstOrNull { file ->
                         val name = file.optString("name").lowercase()
                         val format = file.optString("format").lowercase()
                         (name.endsWith(".mp3") || name.endsWith(".ogg") || name.endsWith(".flac") || name.endsWith(".m4a") || name.endsWith(".wav")) &&
@@ -146,7 +146,7 @@ class MusicCatalog {
                 add(TrackDto(
                     id = id,
                     title = item.optString("title").ifBlank { "Untitled track" },
-                    artist = user?.optString("name")?.ifBlank { null } ?: "Unknown artist",
+                    artist = user?.optString("name")?.takeIf { it.isNotBlank() } ?: "Unknown artist",
                     duration = item.optDouble("duration").takeIf { it > 0.0 },
                     thumbnail = image,
                     url = null,
