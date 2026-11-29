@@ -78,7 +78,19 @@ private fun ChronoRoot(context: Context) {
         else error = "Allow music and audio access to show songs already on your phone."
     }
 
-    LaunchedEffect(Unit) {\n        loading = true\n        runCatching { trending = localEngine.trending() }\n            .onFailure { error = it.message ?: "Could not load trending music." }\n        loading = false\n    }\n\n    fun play(track: TrackDto) {
+    LaunchedEffect(Unit) {
+        if (ContextCompat.checkSelfPermission(context, audioPermission) == PackageManager.PERMISSION_GRANTED) {
+            runCatching { library = localEngine.downloadedTracks() }
+        } else {
+            requestAudioPermission.launch(audioPermission)
+        }
+        loading = true
+        runCatching { trending = localEngine.trending() }
+            .onFailure { error = it.message ?: "Could not load trending music." }
+        loading = false
+    }
+
+    fun play(track: TrackDto) {
         currentTrack = track
         if (track.platform == "device") {
             val localUri = track.url ?: return
@@ -140,7 +152,7 @@ private fun ChronoRoot(context: Context) {
                             }
                             if (dest == Destination.DISCOVER) scope.launch {
                                 loading = true
-                                try { discover = localEngine.search("new music 2026", "youtube") } catch (e: Exception) { error = e.message }
+                                try { discover = localEngine.latest() } catch (e: Exception) { error = e.message }
                                 finally { loading = false }
                             }
                         }, icon = { Icon(icon, dest.label) }, label = { Text(dest.label, fontSize = 10.sp) },
@@ -200,7 +212,7 @@ private fun HomeContent(tracks: List<TrackDto>, loading: Boolean, onPlay: (Track
                 }
             }
         }
-        item { SectionTitle("Ready when you are", "Search, play and download directly on this device") }
+        item { SectionTitle("Trending right now", "Popular tracks from Audius") }
         if (loading && tracks.isEmpty()) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = ChronoOrange) }
         if (tracks.isEmpty() && !loading) item { EmptyState("Open Search to find music. Downloads are saved to Music/CHRONO PLAY.") }
         items(tracks) { TrackRow(it, onPlay, onDownload) }
