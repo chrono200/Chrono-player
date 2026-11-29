@@ -55,7 +55,7 @@ data class SearchResponse(val success: Boolean = true, val tracks: List<TrackDto
 }
 data class HotResponse(val success: Boolean = true, val title: String? = null, val tracks: List<TrackDto> = emptyList(), val error: String? = null)
 data class TrackDto(val id: String? = null, val title: String = "Unknown track", val artist: String = "Unknown artist",
-    val duration: Double? = null, val thumbnail: String? = null, val url: String? = null, val platform: String? = null, val isCached: Boolean = false)
+    val duration: Double? = null, val thumbnail: String? = null, val url: String? = null, val platform: String? = null, val isCached: Boolean = false, val downloadable: Boolean = false)
 data class StreamInfoResponse(val success: Boolean = false, val isLocal: Boolean = false, val streamUrl: String? = null, val error: String? = null)
 data class BasicResponse(val success: Boolean = false, val error: String? = null)
 data class CacheResponse(val cached: Boolean = false, val streamUrl: String? = null)
