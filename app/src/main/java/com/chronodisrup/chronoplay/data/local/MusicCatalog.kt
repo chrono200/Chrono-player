@@ -47,7 +47,7 @@ class MusicCatalog {
         val q = "mediatype:audio AND title:($safeQuery) AND licenseurl:*creativecommons.org*"
         val url = "https://archive.org/advancedsearch.php?q=${Uri.encode(q)}&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&rows=$limit&page=1&output=json"
         val docs = getJson(url).optJSONObject("response")?.optJSONArray("docs") ?: return emptyList()
-        buildList {
+        return buildList {
             for (i in 0 until docs.length()) {
                 val doc = docs.optJSONObject(i) ?: continue
                 val identifier = doc.optString("identifier")
