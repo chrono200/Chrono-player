@@ -55,7 +55,7 @@ private fun ChronoRoot(context: Context) {
     val scope = rememberCoroutineScope()
     val localEngine = remember { LocalMediaEngine(context) }
     var selected by remember { mutableStateOf(Destination.HOME) }
-    var platform by remember { mutableStateOf("youtube") }
+    var platform by remember { mutableStateOf("audius") }
     var query by remember { mutableStateOf("") }
     var tracks by remember { mutableStateOf<List<TrackDto>>(emptyList()) }
     var trending by remember { mutableStateOf<List<TrackDto>>(emptyList()) }
@@ -67,7 +67,7 @@ private fun ChronoRoot(context: Context) {
     var showLyrics by remember { mutableStateOf(false) }
     var lyrics by remember { mutableStateOf("") }
 
-    fun play(track: TrackDto) {
+    LaunchedEffect(Unit) {\n        loading = true\n        runCatching { trending = localEngine.trending() }\n            .onFailure { error = it.message ?: "Could not load trending music." }\n        loading = false\n    }\n\n    fun play(track: TrackDto) {
         currentTrack = track
         if (track.platform == "device") {
             val localUri = track.url ?: return
@@ -159,8 +159,8 @@ private fun ChronoRoot(context: Context) {
                             finally { loading = false }
                         }
                     }, onPlay = ::play, onDownload = ::download)
-                Destination.DISCOVER -> TrackList("Discover", "Fresh music from YouTube search", discover, loading, ::play, ::download)
-                Destination.LIBRARY -> TrackList("Your library", "Downloaded to Music/CHRONO PLAY", library, loading, ::play, ::download)
+                Destination.DISCOVER -> TrackList("Discover", "Explore music across connected catalogues", discover, loading, ::play, ::download)
+                Destination.LIBRARY -> TrackList("Your library", "Music available on this device", library, loading, ::play, ::download)
             }
             error?.let { message ->
                 Text(message, color = ChronoOrange, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp))
@@ -207,7 +207,7 @@ private fun SearchContent(query: String, onQuery: (String) -> Unit, platform: St
             IconButton(onClick = onSearch, enabled = query.isNotBlank()) { Icon(Icons.Default.ArrowForward, "Search", tint = ChronoOrange) }
         }
         Row(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("youtube" to "YouTube", "ytmusic" to "YT Music", "soundcloud" to "SoundCloud").forEach { (key, label) ->
+            listOf("audius" to "Audius", "archive" to "Internet Archive").forEach { (key, label) ->
                 FilterChip(selected = platform == key, onClick = { onPlatform(key) }, label = { Text(label, fontSize = 11.sp) })
             }
         }
@@ -245,7 +245,7 @@ private fun TrackRow(track: TrackDto, onPlay: (TrackDto) -> Unit, onDownload: (T
             Text(track.artist, color = Color.Gray, fontSize = 12.sp, maxLines = 1)
             Text(formatDuration(track.duration), color = Color(0xFF777777), fontSize = 10.sp)
         }
-        IconButton(onClick = { onDownload(track) }, enabled = track.platform != "device") { Icon(Icons.Default.Download, "Download", tint = if (track.platform == "device") Color.DarkGray else Color.LightGray) }
+        IconButton(onClick = { onDownload(track) }, enabled = track.platform != "device" && track.downloadable) { Icon(Icons.Default.Download, "Download", tint = if (track.platform != "device" && track.downloadable) Color.LightGray else Color.DarkGray) }
         IconButton(onClick = { onPlay(track) }) { Icon(Icons.Default.PlayCircle, "Play", tint = ChronoOrange, modifier = Modifier.size(28.dp)) }
     }
 }
