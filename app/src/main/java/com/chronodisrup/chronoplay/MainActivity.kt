@@ -1,5 +1,11 @@
 package com.chronodisrup.chronoplay
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
@@ -66,6 +72,11 @@ private fun ChronoRoot(context: Context) {
     var error by remember { mutableStateOf<String?>(null) }
     var showLyrics by remember { mutableStateOf(false) }
     var lyrics by remember { mutableStateOf("") }
+    val audioPermission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+    val requestAudioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) scope.launch { runCatching { library = localEngine.downloadedTracks() }.onFailure { error = it.message } }
+        else error = "Allow music and audio access to show songs already on your phone."
+    }
 
     LaunchedEffect(Unit) {\n        loading = true\n        runCatching { trending = localEngine.trending() }\n            .onFailure { error = it.message ?: "Could not load trending music." }\n        loading = false\n    }\n\n    fun play(track: TrackDto) {
         currentTrack = track
