@@ -94,11 +94,10 @@ private fun ChronoRoot(context: Context) {
     }
 
     fun play(track: TrackDto) {
-        currentTrack = track
         if (track.platform == "device") {
             val localUri = track.url ?: return
             PlaybackController.connect(context) { ready ->
-                if (ready) PlaybackController.play(localUri, track.title, track.artist)
+                if (ready) { currentTrack = track; PlaybackController.play(localUri, track.title, track.artist) }
                 else error = "The playback service could not start."
             }
             return
@@ -109,7 +108,7 @@ private fun ChronoRoot(context: Context) {
             try {
                 val streamUrl = localEngine.resolve(track)
                 PlaybackController.connect(context) { ready ->
-                    if (ready) PlaybackController.play(streamUrl, track.title, track.artist)
+                    if (ready) { currentTrack = track; PlaybackController.play(streamUrl, track.title, track.artist) }
                     else error = "The playback service could not start."
                 }
             } catch (e: Exception) { error = e.message ?: "Unable to play this track." }
@@ -150,8 +149,10 @@ private fun ChronoRoot(context: Context) {
                         }
                         NavigationBarItem(selected = selected == dest, onClick = {
                             selected = dest
-                            if (dest == Destination.LIBRARY) scope.launch {
-                                library = localEngine.downloadedTracks()
+                            if (dest == Destination.LIBRARY) {
+                                if (ContextCompat.checkSelfPermission(context, audioPermission) == PackageManager.PERMISSION_GRANTED) {
+                                    scope.launch { runCatching { library = localEngine.downloadedTracks() }.onFailure { error = it.message } }
+                                } else requestAudioPermission.launch(audioPermission)
                             }
                             if (dest == Destination.DISCOVER) scope.launch {
                                 loading = true
